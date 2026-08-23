@@ -42,6 +42,29 @@ class TestIndividualScreens(unittest.TestCase):
             "NON-CONFORMING-INVESTIGATE",
         )
 
+    def test_threshold_proximity_conforming_on_clean_flags_narrow_and_wide_tampered(self):
+        wide_amounts = [
+            r["amount"]
+            for r in synthesize.generate_tampered(low=synthesize.WIDE_TAMPER_LOW, high=synthesize.WIDE_TAMPER_HIGH)
+        ]
+        self.assertEqual(screen.threshold_proximity_screen(self.clean_amounts)["verdict"], "CONFORMING")
+        self.assertEqual(
+            screen.threshold_proximity_screen(self.tampered_amounts)["verdict"],
+            "NON-CONFORMING-INVESTIGATE",
+        )
+        self.assertEqual(screen.threshold_proximity_screen(wide_amounts)["verdict"], "NON-CONFORMING-INVESTIGATE")
+
+    def test_threshold_proximity_flags_the_5000_threshold_specifically(self):
+        wide_amounts = [
+            r["amount"]
+            for r in synthesize.generate_tampered(low=synthesize.WIDE_TAMPER_LOW, high=synthesize.WIDE_TAMPER_HIGH)
+        ]
+        result = screen.threshold_proximity_screen(wide_amounts)
+        by_threshold = {t["threshold"]: t for t in result["thresholds"]}
+        self.assertTrue(by_threshold[5000.0]["flagged"])
+        self.assertFalse(by_threshold[1000.0]["flagged"])
+        self.assertFalse(by_threshold[10000.0]["flagged"])
+
 
 class TestRunScreens(unittest.TestCase):
     def test_clean_ledger_overall_conforming(self):
@@ -56,6 +79,7 @@ class TestRunScreens(unittest.TestCase):
         self.assertEqual(result["overall_verdict"], "NON-CONFORMING-INVESTIGATE")
         self.assertIn("first_two_digits", result["flagged_screens"])
         self.assertIn("duplicate_concentration", result["flagged_screens"])
+        self.assertIn("threshold_proximity", result["flagged_screens"])
         self.assertNotIn("first_digit", result["flagged_screens"])
 
     def test_verdict_never_uses_the_word_fraud(self):

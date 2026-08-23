@@ -83,3 +83,102 @@ to round figures), not because every screen must fire on every pattern.
   these statistics, not independently re-derived or verified against a
   primary source in this repo — treat them as convention, not as a
   receipted claim of this codebase.
+
+## Addendum (2026-08-23): `threshold_proximity` closes a red-team-confirmed
+evasion hole
+
+Red-teaming found that widening `synthesize.generate_tampered()`'s
+invented-amount range from `[4950, 5000)` (the shipped $50-wide fixture) to
+`[4700, 5000)` — same `TAMPER_FRACTION`, same seed, only the range widened
+3x — dropped the `first_two_digits` chi-square from ~164 to ~99.97, under
+the 112.022 critical value. At the same tamper volume, `duplicate_concentration`
+also stopped firing (the wider range spreads the invented amounts over more
+distinct `$10`-stepped values, diluting any single amount's share below
+`DUPLICATE_CONCENTRATION_THRESHOLD`). `first_digit` and `round_number_excess`
+never fired on this pattern to begin with. **All four original screens
+reported `CONFORMING`** — this was a real evasion, not a hypothetical one.
+
+The reason: both Benford tests and `duplicate_concentration` are shape
+statistics over the *digit distribution* or the *exact amount values*. A
+threshold-splitting fraudster who invents amounts over a wider range still
+produces the same underlying signal — mass piling up just under an approval
+cap — but that signal doesn't require concentrating in one first-two-digit
+cell or one exact amount. It requires nothing more than: more amounts near
+the threshold than the surrounding population would predict.
+
+`threshold_proximity_screen` (in `screen.py`) tests exactly that, and only
+that: for each declared approval threshold `T`, count amounts in the
+proximity window `(T - band, T)` and compare to an equal-width control
+window immediately below it, `(T - 2*band, T - band)`. This doesn't look at
+digits or exact-value duplication at all — it's a direct excess-mass test on
+where amounts cluster relative to a known business rule (an approval cap),
+independent of Benford. That's precisely why it doesn't care how *wide* the
+invented-amount range is: both the $50-wide and $300-wide fixtures pile
+extra mass into the same proximity window.
+
+Empirically tuned constants (`band_fraction=0.06`, `ratio_threshold=1.5`,
+against the shipped fixtures, N=5000, thresholds `{1000, 5000, 10000}`):
+
+| Fixture | ratio at T=1000 | ratio at T=5000 | ratio at T=10000 | flagged? |
+|---|---|---|---|---|
+| clean | 0.74 | 0.77 | 1.21 | no |
+| tampered (narrow, $50) | 0.75 | 2.29 | 1.21 | yes (T=5000) |
+| tampered-wide ($300) | 0.75 | 2.56 | 1.21 | yes (T=5000) |
+
+Margin: clean's worst-case ratio (1.21 at T=10000, where the control window
+happens to be sparser) sits comfortably under `ratio_threshold=1.5`; both
+tampered fixtures clear it by ≥50% at the threshold the pattern actually
+targets. `THRESHOLD_PROXIMITY_MIN_CONTROL=5` guards against flagging on
+small-sample noise at a threshold with too few control-window points to
+compare against.
+
+`mutation_check.py` proves this is load-bearing, not incidental: disabling
+`threshold_proximity` alone (leaving the three original screens active)
+reproduces the pre-fix evasion on `tampered-wide.csv` — it falls back to
+`CONFORMING`.
+
+## Known coverage boundary: proportional salami-slicing evades everything
+here
+
+Red-teaming also confirmed a second, structurally different evasion:
+`synthesize.generate_salami()` skims every row by an independent random
+rate in `[0.1%, 1%)` — a small multiplicative shrink, not a subset overwrite.
+No screen in this module catches it, at any rate in that range:
+
+- **Not threshold-adjacent.** The skim doesn't push amounts toward any
+  particular value, let alone a round-number approval cap — `threshold_proximity`
+  has nothing to lock onto.
+- **Barely perturbs digit distributions.** Multiplying by a factor near 1.0
+  is a small, near-continuous shift in `log10(amount)`. Benford's law is a
+  statement about *scale-invariant* processes; a near-1 multiplicative
+  perturbation stays inside that invariance for both the first-digit and
+  first-two-digit tests at these skim rates.
+- **No round numbers or duplicates introduced.** The skim rate is
+  continuous and independently random per row, so the resulting amounts
+  stay as "random-looking" as the clean population — `round_number_excess`
+  and `duplicate_concentration` have nothing to fire on.
+- **A last-cent-digit uniformity test was tried and rejected**, not
+  shipped: measured chi-square (df=9, critical 16.919) was 10.36 on the
+  clean fixture and 3.98 on the salami fixture — the salami fixture's cents
+  are *more* uniform than clean's, not less. There is no discriminating
+  signal here: the clean fixture's cents are already close to uniform
+  (rounding a continuous random amount to 2 decimals does that on its own),
+  so a proportional skim doesn't move the statistic in a detectable
+  direction. Shipping this screen would either never fire (useless) or, if
+  tightened to fire on marginal cases, throw false positives on real
+  clean-but-noisy financial data. **Not shipped, by design** — see the
+  gate discipline rule below.
+
+This is documented, not silently accepted: `gate.py::check_salami` asserts
+`fixtures/tampered-salami.csv` stays `CONFORMING` as a fail-closed guard on
+this exact claim — if that ever flips, it means either a screen changed
+enough to accidentally catch it (worth investigating for false-positive
+risk before celebrating) or this ADR needs updating before the code does.
+
+**This is the operating discipline for every future screen added to this
+lab: a screen ships only when it discriminates the tampered fixture from
+the clean fixture with real margin (see the ratio table above); if a
+candidate can't do that without also risking false positives on legitimate
+data, it gets documented as a known limitation instead of faked into the
+gate.** Screening produces leads, not proof — the honest boundary of what a
+screen catches is as much a deliverable as the screen itself.

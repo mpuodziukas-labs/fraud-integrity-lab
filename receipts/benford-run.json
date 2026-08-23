@@ -40,17 +40,53 @@
         "screen": "round_number_excess",
         "threshold": 0.005,
         "verdict": "CONFORMING"
+      },
+      {
+        "screen": "threshold_proximity",
+        "thresholds": [
+          {
+            "band": 60.0,
+            "control_count": 53,
+            "flagged": false,
+            "proximity_count": 39,
+            "ratio": 0.7358490566037735,
+            "threshold": 1000.0
+          },
+          {
+            "band": 300.0,
+            "control_count": 35,
+            "flagged": false,
+            "proximity_count": 27,
+            "ratio": 0.7714285714285715,
+            "threshold": 5000.0
+          },
+          {
+            "band": 600.0,
+            "control_count": 24,
+            "flagged": false,
+            "proximity_count": 29,
+            "ratio": 1.2083333333333333,
+            "threshold": 10000.0
+          }
+        ],
+        "verdict": "CONFORMING"
       }
     ]
   },
   "expected_tampered_screens": [
     "duplicate_concentration",
-    "first_two_digits"
+    "first_two_digits",
+    "threshold_proximity"
   ],
+  "expected_wide_tampered_screens": [
+    "threshold_proximity"
+  ],
+  "salami_known_limitation": "proportional salami-slicing evades every screen in this module -- see docs/adr/0001-benford-screens.md 'known coverage boundary'",
   "tampered": {
     "flagged_screens": [
       "first_two_digits",
-      "duplicate_concentration"
+      "duplicate_concentration",
+      "threshold_proximity"
     ],
     "n_records": 5000,
     "overall_verdict": "NON-CONFORMING-INVESTIGATE",
@@ -91,6 +127,186 @@
         "screen": "round_number_excess",
         "threshold": 0.005,
         "verdict": "CONFORMING"
+      },
+      {
+        "screen": "threshold_proximity",
+        "thresholds": [
+          {
+            "band": 60.0,
+            "control_count": 52,
+            "flagged": false,
+            "proximity_count": 39,
+            "ratio": 0.75,
+            "threshold": 1000.0
+          },
+          {
+            "band": 300.0,
+            "control_count": 34,
+            "flagged": true,
+            "proximity_count": 78,
+            "ratio": 2.2941176470588234,
+            "threshold": 5000.0
+          },
+          {
+            "band": 600.0,
+            "control_count": 24,
+            "flagged": false,
+            "proximity_count": 29,
+            "ratio": 1.2083333333333333,
+            "threshold": 10000.0
+          }
+        ],
+        "verdict": "NON-CONFORMING-INVESTIGATE"
+      }
+    ]
+  },
+  "tampered_salami": {
+    "flagged_screens": [],
+    "n_records": 5000,
+    "overall_verdict": "CONFORMING",
+    "screens": [
+      {
+        "band": "close conformity",
+        "chi_square": 2.2232192241060114,
+        "mad": 0.001885439577134592,
+        "n_skipped": 0,
+        "n_used": 5000,
+        "screen": "first_digit",
+        "test": "first_digit",
+        "verdict": "CONFORMING"
+      },
+      {
+        "band": "close conformity",
+        "chi_square": 86.45239506947975,
+        "mad": 0.0010390297904429694,
+        "n_skipped": 10,
+        "n_used": 4990,
+        "screen": "first_two_digits",
+        "test": "first_two_digits",
+        "verdict": "CONFORMING"
+      },
+      {
+        "most_common_amount": 44.93,
+        "most_common_count": 3,
+        "most_common_fraction": 0.0006,
+        "n": 5000,
+        "screen": "duplicate_concentration",
+        "threshold": 0.0015,
+        "verdict": "CONFORMING"
+      },
+      {
+        "n": 5000,
+        "round_count": 1,
+        "round_fraction": 0.0002,
+        "screen": "round_number_excess",
+        "threshold": 0.005,
+        "verdict": "CONFORMING"
+      },
+      {
+        "screen": "threshold_proximity",
+        "thresholds": [
+          {
+            "band": 60.0,
+            "control_count": 53,
+            "flagged": false,
+            "proximity_count": 38,
+            "ratio": 0.7169811320754716,
+            "threshold": 1000.0
+          },
+          {
+            "band": 300.0,
+            "control_count": 36,
+            "flagged": false,
+            "proximity_count": 23,
+            "ratio": 0.6388888888888888,
+            "threshold": 5000.0
+          },
+          {
+            "band": 600.0,
+            "control_count": 26,
+            "flagged": false,
+            "proximity_count": 29,
+            "ratio": 1.1153846153846154,
+            "threshold": 10000.0
+          }
+        ],
+        "verdict": "CONFORMING"
+      }
+    ]
+  },
+  "tampered_wide": {
+    "flagged_screens": [
+      "threshold_proximity"
+    ],
+    "n_records": 5000,
+    "overall_verdict": "NON-CONFORMING-INVESTIGATE",
+    "screens": [
+      {
+        "band": "close conformity",
+        "chi_square": 7.786827344189989,
+        "mad": 0.003138056604369429,
+        "n_skipped": 0,
+        "n_used": 5000,
+        "screen": "first_digit",
+        "test": "first_digit",
+        "verdict": "CONFORMING"
+      },
+      {
+        "band": "close conformity",
+        "chi_square": 99.97461462500038,
+        "mad": 0.0011853491156738427,
+        "n_skipped": 8,
+        "n_used": 4992,
+        "screen": "first_two_digits",
+        "test": "first_two_digits",
+        "verdict": "CONFORMING"
+      },
+      {
+        "most_common_amount": 4890.0,
+        "most_common_count": 5,
+        "most_common_fraction": 0.001,
+        "n": 5000,
+        "screen": "duplicate_concentration",
+        "threshold": 0.0015,
+        "verdict": "CONFORMING"
+      },
+      {
+        "n": 5000,
+        "round_count": 6,
+        "round_fraction": 0.0012,
+        "screen": "round_number_excess",
+        "threshold": 0.005,
+        "verdict": "CONFORMING"
+      },
+      {
+        "screen": "threshold_proximity",
+        "thresholds": [
+          {
+            "band": 60.0,
+            "control_count": 52,
+            "flagged": false,
+            "proximity_count": 39,
+            "ratio": 0.75,
+            "threshold": 1000.0
+          },
+          {
+            "band": 300.0,
+            "control_count": 34,
+            "flagged": true,
+            "proximity_count": 87,
+            "ratio": 2.5588235294117645,
+            "threshold": 5000.0
+          },
+          {
+            "band": 600.0,
+            "control_count": 24,
+            "flagged": false,
+            "proximity_count": 29,
+            "ratio": 1.2083333333333333,
+            "threshold": 10000.0
+          }
+        ],
+        "verdict": "NON-CONFORMING-INVESTIGATE"
       }
     ]
   }

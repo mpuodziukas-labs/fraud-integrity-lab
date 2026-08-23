@@ -1,11 +1,20 @@
-"""Mutation-proof check for screen.py: monkeypatches the two screens that
-catch the tampered fixture (first_two_digits, duplicate_concentration) to
-no-op IN-MEMORY (never touches screen.py on disk), reruns the tampered
-fixture, and proves the gate would have silently passed the planted
-threshold-splitting pattern if those screens were disabled. Then restores
-the real screens and proves the pattern is caught again. Non-vacuous proof
-the tampered fixture is load-bearing on those specific screens -- mirrors
-ds-decision-lab's engine/mutation_check.py pattern.
+"""Mutation-proof check for screen.py. Two independent proofs:
+
+1. The narrow ($50-wide) tampered fixture is caught by THREE screens now
+   (first_two_digits, duplicate_concentration, threshold_proximity) --
+   monkeypatches all three to no-op IN-MEMORY (never touches screen.py on
+   disk), reruns the fixture, and proves the gate would have silently passed
+   the planted threshold-splitting pattern if all three were disabled.
+
+2. The widened ($300-wide) tampered fixture is a red-team-confirmed evasion
+   of the three ORIGINAL screens -- it is caught ONLY by threshold_proximity.
+   Monkeypatching just that one screen to no-op reproduces the pre-fix
+   evasion: proves threshold_proximity specifically is load-bearing on this
+   fixture, not incidental.
+
+Both proofs restore the real screens afterward and confirm detection returns.
+Non-vacuous proof the tampered fixtures are load-bearing on the named
+screens -- mirrors ds-decision-lab's engine/mutation_check.py pattern.
 """
 import sys
 
@@ -13,57 +22,75 @@ import screen
 import synthesize
 
 
-def main():
-    tampered_rows = synthesize.generate_tampered()
+def _noop(name):
+    def _fn(amounts):
+        return {"screen": name, "verdict": "CONFORMING", "_mutated": True}
+    return _fn
 
-    original_first_two = screen.benford_first_two_digit_screen
-    original_dup = screen.duplicate_concentration_screen
 
-    # --- 1. baseline: screens ON, must catch the planted pattern ---
-    baseline = screen.run_screens(tampered_rows)
+def _run_mutation_case(label, rows, mutate_names):
+    # screen.py names its functions inconsistently (e.g. benford_first_two_digit_screen
+    # vs duplicate_concentration_screen) -- resolve by explicit attribute name.
+    attr_names = {
+        "first_two_digits": "benford_first_two_digit_screen",
+        "duplicate_concentration": "duplicate_concentration_screen",
+        "threshold_proximity": "threshold_proximity_screen",
+    }
+    originals = {name: getattr(screen, attr_names[name]) for name in mutate_names}
+
+    baseline = screen.run_screens(rows)
     if baseline["overall_verdict"] != "NON-CONFORMING-INVESTIGATE":
-        print("[mutation-check] FAIL: baseline did not catch tampered fixture")
-        return 1
-    print("[mutation-check] baseline (screens ON): tampered fixture correctly "
-          f"flagged NON-CONFORMING-INVESTIGATE via {baseline['flagged_screens']}")
+        print(f"[mutation-check] FAIL ({label}): baseline did not catch fixture")
+        return False
+    print(f"[mutation-check] {label} baseline (screens ON): correctly flagged "
+          f"NON-CONFORMING-INVESTIGATE via {baseline['flagged_screens']}")
 
-    # --- 2. mutate: bypass the two flagging screens in-process ---
-    def _noop_first_two(amounts):
-        return {"screen": "first_two_digits", "verdict": "CONFORMING", "_mutated": True}
-
-    def _noop_dup(amounts):
-        return {"screen": "duplicate_concentration", "verdict": "CONFORMING", "_mutated": True}
-
-    screen.benford_first_two_digit_screen = _noop_first_two
-    screen.duplicate_concentration_screen = _noop_dup
+    for name in mutate_names:
+        setattr(screen, attr_names[name], _noop(name))
     try:
-        mutated = screen.run_screens(tampered_rows)
+        mutated = screen.run_screens(rows)
         if mutated["overall_verdict"] == "CONFORMING":
-            print("[mutation-check] MUTATED (first_two_digits + duplicate_concentration "
-                  "disabled): tampered fixture silently PASSED as CONFORMING. This is "
-                  "the RED state: proves those screens are load-bearing, not vacuous.")
-            mutation_had_teeth = True
+            print(f"[mutation-check] {label} MUTATED ({mutate_names} disabled): fixture "
+                  "silently PASSED as CONFORMING. RED state: proves those screens are "
+                  "load-bearing, not vacuous.")
+            had_teeth = True
         else:
-            print("[mutation-check] MUTATED but still flagged "
-                  f"{mutated['flagged_screens']} -- screens are NOT the thing catching "
-                  "the tampered fixture (vacuous test). FAIL.")
-            mutation_had_teeth = False
+            print(f"[mutation-check] {label} MUTATED but still flagged "
+                  f"{mutated['flagged_screens']} -- named screens are NOT the thing "
+                  "catching this fixture (vacuous test). FAIL.")
+            had_teeth = False
     finally:
-        # --- 3. restore ---
-        screen.benford_first_two_digit_screen = original_first_two
-        screen.duplicate_concentration_screen = original_dup
+        for name in mutate_names:
+            setattr(screen, attr_names[name], originals[name])
 
-    # --- 4. confirm restore: screens ON again, must catch it ---
-    restored = screen.run_screens(tampered_rows)
+    restored = screen.run_screens(rows)
     if restored["overall_verdict"] != "NON-CONFORMING-INVESTIGATE":
-        print("[mutation-check] FAIL: did not catch tampered fixture after restore")
-        return 1
-    print("[mutation-check] restored (screens ON): tampered fixture correctly "
-          f"flagged NON-CONFORMING-INVESTIGATE again via {restored['flagged_screens']}")
+        print(f"[mutation-check] FAIL ({label}): did not catch fixture after restore")
+        return False
+    print(f"[mutation-check] {label} restored (screens ON): correctly flagged "
+          f"NON-CONFORMING-INVESTIGATE again via {restored['flagged_screens']}")
 
-    if not mutation_had_teeth:
+    return had_teeth
+
+
+def main():
+    narrow_rows = synthesize.generate_tampered()
+    wide_rows = synthesize.generate_tampered(low=synthesize.WIDE_TAMPER_LOW, high=synthesize.WIDE_TAMPER_HIGH)
+
+    ok_narrow = _run_mutation_case(
+        "narrow-band",
+        narrow_rows,
+        ["first_two_digits", "duplicate_concentration", "threshold_proximity"],
+    )
+    ok_wide = _run_mutation_case(
+        "wide-band (threshold_proximity only)",
+        wide_rows,
+        ["threshold_proximity"],
+    )
+
+    if not (ok_narrow and ok_wide):
         return 1
-    print("[mutation-check] PASS: mutation proven non-vacuous, screens restored")
+    print("[mutation-check] PASS: both fixtures' detection proven non-vacuous, screens restored")
     return 0
 
 
