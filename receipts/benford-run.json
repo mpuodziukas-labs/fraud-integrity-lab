@@ -1,0 +1,97 @@
+{
+  "clean": {
+    "flagged_screens": [],
+    "n_records": 5000,
+    "overall_verdict": "CONFORMING",
+    "screens": [
+      {
+        "band": "close conformity",
+        "chi_square": 3.212190034336331,
+        "mad": 0.0022409951326901453,
+        "n_skipped": 0,
+        "n_used": 5000,
+        "screen": "first_digit",
+        "test": "first_digit",
+        "verdict": "CONFORMING"
+      },
+      {
+        "band": "close conformity",
+        "chi_square": 76.36626388459634,
+        "mad": 0.0010873894467268112,
+        "n_skipped": 8,
+        "n_used": 4992,
+        "screen": "first_two_digits",
+        "test": "first_two_digits",
+        "verdict": "CONFORMING"
+      },
+      {
+        "most_common_amount": 4.27,
+        "most_common_count": 4,
+        "most_common_fraction": 0.0008,
+        "n": 5000,
+        "screen": "duplicate_concentration",
+        "threshold": 0.0015,
+        "verdict": "CONFORMING"
+      },
+      {
+        "n": 5000,
+        "round_count": 0,
+        "round_fraction": 0.0,
+        "screen": "round_number_excess",
+        "threshold": 0.005,
+        "verdict": "CONFORMING"
+      }
+    ]
+  },
+  "expected_tampered_screens": [
+    "duplicate_concentration",
+    "first_two_digits"
+  ],
+  "tampered": {
+    "flagged_screens": [
+      "first_two_digits",
+      "duplicate_concentration"
+    ],
+    "n_records": 5000,
+    "overall_verdict": "NON-CONFORMING-INVESTIGATE",
+    "screens": [
+      {
+        "band": "close conformity",
+        "chi_square": 6.701808451191272,
+        "mad": 0.0031380566043694305,
+        "n_skipped": 0,
+        "n_used": 5000,
+        "screen": "first_digit",
+        "test": "first_digit",
+        "verdict": "CONFORMING"
+      },
+      {
+        "band": "close conformity",
+        "chi_square": 140.56249797732937,
+        "mad": 0.0011954374901467907,
+        "n_skipped": 17,
+        "n_used": 4983,
+        "screen": "first_two_digits",
+        "test": "first_two_digits",
+        "verdict": "NON-CONFORMING-INVESTIGATE"
+      },
+      {
+        "most_common_amount": 4970.0,
+        "most_common_count": 17,
+        "most_common_fraction": 0.0034,
+        "n": 5000,
+        "screen": "duplicate_concentration",
+        "threshold": 0.0015,
+        "verdict": "NON-CONFORMING-INVESTIGATE"
+      },
+      {
+        "n": 5000,
+        "round_count": 9,
+        "round_fraction": 0.0018,
+        "screen": "round_number_excess",
+        "threshold": 0.005,
+        "verdict": "CONFORMING"
+      }
+    ]
+  }
+}
