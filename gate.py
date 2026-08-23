@@ -90,6 +90,26 @@ def run(out_dir="receipts", fixtures_dir="fixtures"):
         json.dump(receipt, f, indent=2, sort_keys=True)
         f.write("\n")
 
+    tamper_pct = synthesize.TAMPER_FRACTION * 100
+    report_lines = [
+        "# fraud-integrity-lab run report",
+        "",
+        f"CLEAN: {clean_result['n_records']} records, "
+        f"overall_verdict={clean_result['overall_verdict']}, flagged={clean_result['flagged_screens']}",
+        "",
+        f"TAMPERED: {tampered_result['n_records']} records, tamper_fraction={tamper_pct:.1f}%, "
+        f"overall_verdict={tampered_result['overall_verdict']}, flagged={tampered_result['flagged_screens']}",
+        "",
+        f"first_digit chi2 (clean/tampered): "
+        f"{clean_result['screens'][0]['chi_square']:.2f} / {tampered_result['screens'][0]['chi_square']:.2f} "
+        f"(critical 15.51)",
+        f"first_two_digits chi2 (clean/tampered): "
+        f"{clean_result['screens'][1]['chi_square']:.2f} / {tampered_result['screens'][1]['chi_square']:.2f} "
+        f"(critical 112.02)",
+    ]
+    with open(out_path / "run-report.md", "w") as f:
+        f.write("\n".join(report_lines) + "\n")
+
     return receipt
 
 

@@ -1,14 +1,12 @@
 # fraud-integrity-lab — Benford's Law + anomaly screening
 
-## 60-second run
+## Run
 
-```
-python3 gate.py
-```
+`python3 gate.py` — 60 seconds or less (typically well under 1 second).
 
 Generates two seeded synthetic ledgers (clean, tampered), runs four
 screens over each, asserts they land on the expected verdict, and writes
-`receipts/benford-run.json`. Exit 0 on success.
+`receipts/benford-run.json` + `receipts/run-report.md`. Exit 0 on success.
 
 ```
 python3 -m unittest discover -s tests    # 40 tests, all green
