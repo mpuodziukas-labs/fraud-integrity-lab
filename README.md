@@ -12,6 +12,8 @@ Every screen returns one of two verdicts, `CONFORMING` or `NON-CONFORMING-INVEST
 
 Every figure below is a line printed by the command in its last column. `python3 gate.py` (also run by `make regen`) prints them and writes them to `receipts/RESULTS.md`. A test (`tests/test_gate.py`) fails if a value in this table stops matching the gate output. Planted rows are rows labeled `SYNTHETIC-TAMPERED`. The same test also fails if the unit-test count row stops matching the number of tests `make test` runs.
 
+Spec: `SPEC.md`. Every requirement names its oracle command and is covered by a tagged test; `python3 tools/spec_trace.py --table` prints the map.
+
 ### What it catches and what it provably misses
 
 Run `python3 gate.py`. These four printed lines are also rows in the table below.
@@ -41,7 +43,7 @@ Run `python3 gate.py`. These four printed lines are also rows in the table below
 | First-two-digit expected share of cell 49 | `first_two_digits expected share of cell 49: 0.88%` | Benford formula, no ledger data (synthetic repo) | `python3 gate.py` |
 | Last-cent-digit test, rejected | `last_cent_digit chi2 clean/tampered_salami: 10.36 / 3.98 (critical 16.92, df 9, not a shipped screen)` | synthetic | `python3 gate.py` |
 | Code mutants killed by their named test | `code mutants killed 10/10` | code check, not data | `make mutants` |
-| Unit tests | `Ran 86 tests` | code check, not data | `make test` |
+| Unit tests | `Ran 89 tests` | code check, not data | `make test` |
 
 Screens flagged are counted out of the five screens. Caught counts are out of the three planted ledgers. The chi-square critical values and Nigrini bands are standard conventions cited in `benford.py`, not claims of this repo.
 
@@ -83,5 +85,5 @@ What each screen misses on these planted patterns, read from the coverage rows a
 - `mutation_check.py`: the mutation proof above.
 - `tests/`: unit tests, including `tests/test_evasions.py` (the two red-team-confirmed evasions) and `tests/test_edge_ledgers.py` (empty ledgers and exact boundaries).
 - `Makefile`: `test`, `mutants`, `regen`, `all`.
-- `SPEC.md`: claims, non-claims, success criteria.
+- `SPEC.md`: requirements with oracle commands, non-goals, traceability.
 - `RUNBOOK.md`: failure modes. `docs/adr/0001-benford-screens.md`: why MAD plus chi-square, why the planted pattern evades first-digit, the `threshold_proximity` addendum, the known coverage boundary.

@@ -16,6 +16,7 @@ def _conforming(overall="CONFORMING", flagged=None):
     return {"overall_verdict": overall, "flagged_screens": flagged or []}
 
 
+# covers: R2
 class TestCheckClean(unittest.TestCase):
     def test_conforming_passes(self):
         gate.check_clean(_conforming())  # must not raise
@@ -25,6 +26,7 @@ class TestCheckClean(unittest.TestCase):
             gate.check_clean(_conforming("NON-CONFORMING-INVESTIGATE", ["duplicate_concentration"]))
 
 
+# covers: R3
 class TestCheckTampered(unittest.TestCase):
     def test_expected_flags_pass(self):
         gate.check_tampered(
@@ -52,6 +54,7 @@ class TestCheckTampered(unittest.TestCase):
             )
 
 
+# covers: R4
 class TestCheckTamperedWide(unittest.TestCase):
     def test_threshold_proximity_only_passes(self):
         gate.check_tampered_wide(_conforming("NON-CONFORMING-INVESTIGATE", ["threshold_proximity"]))  # no raise
@@ -69,6 +72,7 @@ class TestCheckTamperedWide(unittest.TestCase):
             )
 
 
+# covers: R5
 class TestCheckSalami(unittest.TestCase):
     def test_conforming_passes(self):
         gate.check_salami(_conforming())  # must not raise
@@ -78,6 +82,7 @@ class TestCheckSalami(unittest.TestCase):
             gate.check_salami(_conforming("NON-CONFORMING-INVESTIGATE", ["threshold_proximity"]))
 
 
+# covers: R2, R3, R4, R5
 class TestRunEndToEnd(unittest.TestCase):
     def test_run_produces_expected_receipt_shape(self):
         with tempfile.TemporaryDirectory() as d:
@@ -145,6 +150,7 @@ class TestResults(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
+    # covers: R2, R5
     def test_results_lines_state_counts_as_n_over_n(self):
         lines = self.text.splitlines()
         self.assertIn("ledger clean: rows=5000 planted=0/5000 flagged=0/5 overall=CONFORMING", lines)
@@ -160,6 +166,7 @@ class TestResults(unittest.TestCase):
             lines,
         )
 
+    # covers: R7
     def test_results_state_planted_parameters_and_minimum(self):
         lines = self.text.splitlines()
         self.assertIn("planted band tampered: [4950.0, 5000.0)", lines)
@@ -171,6 +178,7 @@ class TestResults(unittest.TestCase):
         with open(os.path.join(self.out, "RESULTS.md")) as f:
             self.assertEqual(f.read(), self.text + "\n")
 
+    # covers: R10
     def test_two_runs_are_byte_identical(self):
         with tempfile.TemporaryDirectory() as d:
             gate.run(out_dir=os.path.join(d, "r"), fixtures_dir=os.path.join(d, "f"))
@@ -178,6 +186,7 @@ class TestResults(unittest.TestCase):
                 with open(os.path.join(d, "r", name), "rb") as a, open(os.path.join(self.out, name), "rb") as b:
                     self.assertEqual(a.read(), b.read(), name)
 
+    # covers: R9
     def test_adr_figures_are_printed_by_gate(self):
         printed = self.text.splitlines()
         self.assertIn("first_two_digits expected share of cell 49: 0.88%", printed)
@@ -193,11 +202,13 @@ class TestResults(unittest.TestCase):
         self.assertIn("3.98", adr)
         self.assertIn("`last_cent_digit chi2`", adr)
 
+    # covers: R9
     def test_readme_numbers_table_values_are_lines_gate_prints(self):
         with open(README) as f:
             readme = f.read()
         self.assertEqual(readme_problems(readme, set(self.text.splitlines()), discovered_test_count()), [])
 
+    # covers: R9
     def test_readme_wrong_test_count_fails_in_temp_copy(self):
         with open(README) as f:
             readme = f.read()
@@ -214,6 +225,7 @@ class TestResults(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn("test count", problems[0])
 
+    # covers: R9
     def test_readme_headline_block_lines_are_printed_by_gate(self):
         with open(README) as f:
             readme = f.read()
@@ -230,6 +242,7 @@ class TestResults(unittest.TestCase):
             self.assertIn(s, printed)
         self.assertIn("`python3 gate.py`", block)
 
+    # covers: R9
     def test_readme_scope_and_wording(self):
         with open(README) as f:
             lines = f.read().splitlines()

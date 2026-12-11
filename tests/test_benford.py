@@ -89,6 +89,7 @@ class TestNigriniBand(unittest.TestCase):
         self.assertEqual(benford.nigrini_band(0.003, test="first_two_digits"), "nonconformity")
 
 
+# covers: R1
 class TestRunTest(unittest.TestCase):
     def test_run_first_digit_test_on_benford_conforming_data(self):
         # amounts already distributed per Benford's law counts (scaled to ints for simplicity)

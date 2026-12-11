@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import synthesize
 
 
+# covers: R10, R11
 class TestDeterminism(unittest.TestCase):
     def test_clean_ledger_is_deterministic(self):
         a = synthesize.generate_clean(n=500)
@@ -25,6 +26,7 @@ class TestDeterminism(unittest.TestCase):
         self.assertNotEqual(clean, tampered)
 
 
+# covers: R11
 class TestLabels(unittest.TestCase):
     def test_clean_rows_labeled_synthetic(self):
         rows = synthesize.generate_clean(n=50)

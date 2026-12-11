@@ -23,6 +23,7 @@ import screen
 import synthesize
 
 
+# covers: R4
 class TestWideBandEvasionNowCaught(unittest.TestCase):
     """Evasion (A): same fraction/seed as the shipped tampered fixture, just a
     $300-wide invented-amount band instead of $50-wide."""
@@ -50,6 +51,7 @@ class TestWideBandEvasionNowCaught(unittest.TestCase):
         self.assertEqual(by_name["round_number_excess"], "CONFORMING")
 
 
+# covers: R5
 class TestSalamiSlicingIsAHonestKnownLimitation(unittest.TestCase):
     """Evasion (B): proportional skim on every row. No deterministic screen in
     this module reliably catches it without a false-positive blowup (see ADR)

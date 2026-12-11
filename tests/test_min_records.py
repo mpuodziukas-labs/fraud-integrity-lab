@@ -11,6 +11,7 @@ import screen
 SPEC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "SPEC.md")
 
 
+# covers: R7
 class TestMinRecordsDerivation(unittest.TestCase):
     def test_value_is_smallest_n_giving_every_cell_expected_count_5(self):
         probs = [math.log10(1 + 1 / d) for d in range(10, 100)]

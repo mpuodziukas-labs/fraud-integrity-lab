@@ -11,6 +11,7 @@ import screen
 import synthesize
 
 
+# covers: R1
 class TestIndividualScreens(unittest.TestCase):
     def setUp(self):
         self.clean_amounts = [r["amount"] for r in synthesize.generate_clean()]
@@ -42,6 +43,7 @@ class TestIndividualScreens(unittest.TestCase):
             "NON-CONFORMING-INVESTIGATE",
         )
 
+    # covers: R4
     def test_threshold_proximity_conforming_on_clean_flags_narrow_and_wide_tampered(self):
         wide_amounts = [
             r["amount"]
@@ -67,12 +69,14 @@ class TestIndividualScreens(unittest.TestCase):
 
 
 class TestRunScreens(unittest.TestCase):
+    # covers: R2
     def test_clean_ledger_overall_conforming(self):
         rows = synthesize.generate_clean()
         result = screen.run_screens(rows)
         self.assertEqual(result["overall_verdict"], "CONFORMING")
         self.assertEqual(result["flagged_screens"], [])
 
+    # covers: R3
     def test_tampered_ledger_overall_non_conforming_names_screens(self):
         rows = synthesize.generate_tampered()
         result = screen.run_screens(rows)
@@ -82,6 +86,7 @@ class TestRunScreens(unittest.TestCase):
         self.assertIn("threshold_proximity", result["flagged_screens"])
         self.assertNotIn("first_digit", result["flagged_screens"])
 
+    # covers: R8
     def test_verdict_never_uses_the_word_fraud(self):
         rows = synthesize.generate_tampered()
         result = screen.run_screens(rows)

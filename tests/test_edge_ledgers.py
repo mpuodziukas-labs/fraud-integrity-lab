@@ -21,6 +21,7 @@ def _rows(amounts):
     return [{"id": i, "amount": a, "label": "SYNTHETIC-CLEAN"} for i, a in enumerate(amounts)]
 
 
+# covers: R6
 class TestRefuseInsufficientLedgers(unittest.TestCase):
     def test_empty_ledger_is_refused(self):
         with self.assertRaises(screen.InsufficientDataError):
@@ -46,6 +47,7 @@ class TestRefuseInsufficientLedgers(unittest.TestCase):
         self.assertEqual(result["n_records"], screen.MIN_RECORDS)
 
 
+# covers: R6
 class TestCliRefusesInsufficientLedgers(unittest.TestCase):
     def _run_cli(self, text):
         with tempfile.TemporaryDirectory() as d:
@@ -76,6 +78,7 @@ class TestCliRefusesInsufficientLedgers(unittest.TestCase):
         self.assertEqual(p.stdout, "")
 
 
+# covers: R1
 class TestExactBoundaries(unittest.TestCase):
     def test_duplicate_share_equal_to_threshold_is_conforming(self):
         amounts = [1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]  # 2/10 == 0.2
