@@ -13,7 +13,7 @@ Synthetic-data screening lab. Stdlib Python, no network, no real data.
 - Screening, not detection. A flag is a lead for a human reviewer, never a finding of fraud, and the code never emits the word as a verdict.
 - Synthetic only. Nothing here was tuned or tested on real ledgers, so no false-positive or detection rate on real data is claimed.
 - Known miss, receipted: proportional salami-slicing (a 0.1% to 1% skim on every row) passes every screen as `CONFORMING`. The gate asserts this miss so it cannot be hidden.
-- Ledgers under the minimum size (`screen.MIN_RECORDS`) are refused with an error, never given a verdict.
+- Ledgers under the minimum size (`screen.MIN_RECORDS`) are refused with an error, never given a verdict. The value is derived, not chosen: the smallest n at which every one of the 90 first-two-digit Benford cells has an expected count of at least 5 (the usual chi-square validity rule of thumb). The scarcest cell is 99 at log10(100/99), so ceil(5 / log10(100/99)) = 1146. `tests/test_min_records.py` recomputes it independently.
 
 ## Success criteria
 

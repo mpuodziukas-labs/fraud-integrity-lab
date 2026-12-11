@@ -1,14 +1,24 @@
 # fraud-integrity-lab: Benford's Law and anomaly screening
 
+A lab of integrity screens on synthetic ledgers, not a fraud-detection product. The repository name refers to the fraud-shaped patterns planted in the data; nothing here detects fraud in a real ledger.
+
 **All data here is synthetic.** No real ledger, customer or transaction appears anywhere in this repository.
 
 One command, from a fresh clone: `make all` (tests, mutation proof, regenerate receipts). Needs only Python 3 and the standard library. Override the interpreter with `make all PYTHON=/path/to/python3`.
 
-This is a screening demo, not a fraud-detection product. Every screen returns one of two verdicts, `CONFORMING` or `NON-CONFORMING-INVESTIGATE`. A flag is a lead for a human reviewer, not an accusation, and the word "fraud" is never emitted as a verdict. Scope and success criteria are in `SPEC.md`.
+Every screen returns one of two verdicts, `CONFORMING` or `NON-CONFORMING-INVESTIGATE`. A flag is a lead for a human reviewer, not an accusation, and the word "fraud" is never emitted as a verdict. Scope and success criteria are in `SPEC.md`.
 
 ## Numbers you can rerun
 
-Every figure below is a line printed by the command in its last column. `python3 gate.py` (also run by `make regen`) prints them and writes them to `receipts/RESULTS.md`. A test (`tests/test_gate.py`) fails if a value in this table stops matching the gate output. Planted rows are rows labeled `SYNTHETIC-TAMPERED`.
+Every figure below is a line printed by the command in its last column. `python3 gate.py` (also run by `make regen`) prints them and writes them to `receipts/RESULTS.md`. A test (`tests/test_gate.py`) fails if a value in this table stops matching the gate output. Planted rows are rows labeled `SYNTHETIC-TAMPERED`. The same test also fails if the unit-test count row stops matching the number of tests `make test` runs.
+
+### What it catches and what it provably misses
+
+Run `python3 gate.py`. These four printed lines are also rows in the table below.
+
+- Catches the threshold-evasion patterns: `screen threshold_proximity: caught 2/3 planted ledgers (tampered=FLAG tampered_wide=FLAG tampered_salami=pass) clean=pass`.
+- Misses them, in the screens that read digit and roundness: `screen first_digit: caught 0/3 planted ledgers (tampered=pass tampered_wide=pass tampered_salami=pass) clean=pass` and `screen round_number_excess: caught 0/3 planted ledgers (tampered=pass tampered_wide=pass tampered_salami=pass) clean=pass`.
+- Misses salami-slicing in every screen: `ledger tampered_salami: rows=5000 planted=5000/5000 flagged=0/5 overall=CONFORMING`. All 5000 rows are planted and the ledger still passes.
 
 | Figure | Value | Label | Command |
 |---|---|---|---|
@@ -28,8 +38,10 @@ Every figure below is a line printed by the command in its last column. `python3
 | First-digit chi-square | `first_digit chi2 clean/tampered: 3.21 / 6.70 (critical 15.51)` | synthetic | `python3 gate.py` |
 | First-two-digit chi-square | `first_two_digits chi2 clean/tampered/tampered_wide: 76.37 / 140.56 / 99.97 (critical 112.02)` | synthetic | `python3 gate.py` |
 | Threshold-proximity ratio at 5000 | `threshold_proximity ratio at 5000 clean/tampered/tampered_wide/tampered_salami: 0.77 / 2.29 / 2.56 / 0.64 (limit 1.5)` | synthetic | `python3 gate.py` |
+| First-two-digit expected share of cell 49 | `first_two_digits expected share of cell 49: 0.88%` | Benford formula, no ledger data (synthetic repo) | `python3 gate.py` |
+| Last-cent-digit test, rejected | `last_cent_digit chi2 clean/tampered_salami: 10.36 / 3.98 (critical 16.92, df 9, not a shipped screen)` | synthetic | `python3 gate.py` |
 | Code mutants killed by their named test | `code mutants killed 10/10` | code check, not data | `make mutants` |
-| Unit tests | `Ran 80 tests` | code check, not data | `make test` |
+| Unit tests | `Ran 86 tests` | code check, not data | `make test` |
 
 Screens flagged are counted out of the five screens. Caught counts are out of the three planted ledgers. The chi-square critical values and Nigrini bands are standard conventions cited in `benford.py`, not claims of this repo.
 
@@ -37,11 +49,10 @@ Screens flagged are counted out of the five screens. Caught counts are out of th
 
 What each screen misses on these planted patterns, read from the coverage rows above:
 
-- `first_digit` misses all three planted ledgers. This is by design: the first-digit chi-square stays under its critical value on the narrow ledger (chi-square line above), and the ADR explains why a threshold-splitting pattern hides in the coarse test.
-- `round_number_excess` misses all three. It is a complementary screen, not aimed at these patterns.
+- The `first_digit` and `round_number_excess` screens do not catch the threshold-evasion patterns in these ledgers. Each caught 0/3 planted ledgers (narrow, widened and salami; coverage rows above). On the narrow ledger the first-digit chi-square is 6.70 against a critical value of 15.51 (chi-square line above).
 - `first_two_digits` and `duplicate_concentration` catch the narrow pattern and miss the widened one. Widening the band dilutes both signals. The widened first-two-digit chi-square sits under its critical value (line above), which is the evasion.
 - `threshold_proximity` catches both threshold patterns because it compares mass just under a declared threshold with an equal-width band below it, which does not depend on how wide the invented range is.
-- **Every screen misses proportional salami-slicing.** A small independent skim on every row is not threshold-adjacent, barely moves the leading digits, and introduces no round or duplicate amounts. The salami ledger has every row planted and still passes as `CONFORMING`. `gate.py` asserts this miss on purpose, so the limit is receipted rather than hidden. A last-cent-digit test was tried and rejected because it does not separate the salami ledger from the clean one (recorded in the ADR, not reproduced by a command here).
+- **Every screen misses proportional salami-slicing.** A small independent skim on every row is not threshold-adjacent, barely moves the leading digits, and introduces no round or duplicate amounts. The salami ledger has every row planted and still passes as `CONFORMING`. `gate.py` asserts this miss on purpose, so the limit is receipted rather than hidden. A last-cent-digit test was tried and rejected because it does not separate the salami ledger from the clean one: chi-square 10.36 on the clean ledger and 3.98 on the salami ledger, against a critical value of 16.92 (row `last_cent_digit chi2` above, printed by `python3 gate.py`). The salami ledger is the more uniform of the two, so there is no signal to screen on.
 - Nothing here was run on real data. The thresholds were tuned against the synthetic fixtures, so no false-positive or detection rate on real ledgers is claimed.
 - A ledger below the minimum row count, including an empty or one-row ledger, is refused with an error and exit code 1, not given a verdict.
 

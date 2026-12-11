@@ -54,7 +54,8 @@ population under Benford), so the deviation is absorbed into an
 already-large cell and stays well inside the first-digit chi-square
 critical value at the tuned fraction (1.2% of rows). But within the
 first-two-digit test, those same amounts land almost entirely in ONE or
-two of ninety cells (`49`, baseline ~0.88%), a much smaller expected
+two of ninety cells (`49`, baseline ~0.88%, printed by `python3 gate.py` as
+`first_two_digits expected share of cell 49`), a much smaller expected
 count, so the identical absolute count of invented amounts produces a
 proportionally enormous `(O-E)^2/E` contribution there, tripping that
 test's chi-square critical value at the same 1.2% tamper fraction. The
@@ -159,7 +160,8 @@ No screen in this module catches it, at any rate in that range:
   and `duplicate_concentration` have nothing to fire on.
 - **A last-cent-digit uniformity test was tried and rejected**, not
   shipped: measured chi-square (df=9, critical 16.919) was 10.36 on the
-  clean fixture and 3.98 on the salami fixture; the salami fixture's cents
+  clean fixture and 3.98 on the salami fixture (both printed by
+  `python3 gate.py` as `last_cent_digit chi2`); the salami fixture's cents
   are *more* uniform than clean's, not less. There is no discriminating
   signal here: the clean fixture's cents are already close to uniform
   (rounding a continuous random amount to 2 decimals does that on its own),

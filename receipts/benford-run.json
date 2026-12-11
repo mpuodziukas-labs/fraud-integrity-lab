@@ -81,6 +81,10 @@
   "expected_wide_tampered_screens": [
     "threshold_proximity"
   ],
+  "last_cent_chi2": {
+    "clean": 10.359999999999998,
+    "tampered_salami": 3.9799999999999995
+  },
   "planted_rows": {
     "clean": 0,
     "tampered": 60,

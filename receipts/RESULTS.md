@@ -15,7 +15,9 @@ planted band tampered: [4950.0, 5000.0)
 planted band tampered_wide: [4700.0, 5000.0)
 salami skim rate per row: [0.001, 0.01)
 minimum ledger rows to screen: 1146
+first_two_digits expected share of cell 49: 0.88%
 
 first_digit chi2 clean/tampered: 3.21 / 6.70 (critical 15.51)
 first_two_digits chi2 clean/tampered/tampered_wide: 76.37 / 140.56 / 99.97 (critical 112.02)
 threshold_proximity ratio at 5000 clean/tampered/tampered_wide/tampered_salami: 0.77 / 2.29 / 2.56 / 0.64 (limit 1.5)
+last_cent_digit chi2 clean/tampered_salami: 10.36 / 3.98 (critical 16.92, df 9, not a shipped screen)

@@ -3,6 +3,7 @@ test_demoN_gate.py convention: exercise the check functions directly, not
 just the CLI)."""
 import sys
 import os
+import re
 import tempfile
 import unittest
 
@@ -94,6 +95,43 @@ class TestRunEndToEnd(unittest.TestCase):
 
 README = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "README.md")
 
+ADR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "adr", "0001-benford-screens.md")
+TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def discovered_test_count():
+    """What `make test` (unittest discover -s tests) will report as `Ran N tests`."""
+    return unittest.defaultTestLoader.discover(TESTS_DIR).countTestCases()
+
+
+def readme_problems(readme, printed, n_tests):
+    """Rows of the README 'Numbers you can rerun' table that do not match the gate or the test count."""
+    section = readme.split("## Numbers you can rerun", 1)[1].split("\n## ", 1)[0]
+    problems = []
+    checked = 0
+    for row in section.splitlines():
+        cells = [c.strip() for c in row.strip().strip("|").split("|")]
+        if not row.startswith("|") or len(cells) < 4 or set(cells[0]) <= set("-: "):
+            continue
+        if cells[0] == "Figure":
+            continue
+        value = cells[1].strip("`")
+        if cells[3] == "`make test`":
+            if value != f"Ran {n_tests} tests":
+                problems.append(f"test count row {value!r} != 'Ran {n_tests} tests'")
+            checked += 1
+            continue
+        if cells[3] == "`make mutants`":
+            continue
+        if value not in printed:
+            problems.append(f"README value not printed by gate: {value!r}")
+        if "synthetic" not in cells[2].lower():
+            problems.append(f"row not labeled synthetic: {value!r}")
+        checked += 1
+    if checked < 8:
+        problems.append(f"only {checked} rows checked")
+    return problems
+
 
 class TestResults(unittest.TestCase):
     @classmethod
@@ -140,27 +178,68 @@ class TestResults(unittest.TestCase):
                 with open(os.path.join(d, "r", name), "rb") as a, open(os.path.join(self.out, name), "rb") as b:
                     self.assertEqual(a.read(), b.read(), name)
 
+    def test_adr_figures_are_printed_by_gate(self):
+        printed = self.text.splitlines()
+        self.assertIn("first_two_digits expected share of cell 49: 0.88%", printed)
+        self.assertIn(
+            "last_cent_digit chi2 clean/tampered_salami: 10.36 / 3.98 (critical 16.92, df 9, not a shipped screen)",
+            printed,
+        )
+        with open(ADR) as f:
+            adr = f.read()
+        self.assertIn("0.88%", adr)
+        self.assertIn("`first_two_digits expected share of cell 49`", adr)
+        self.assertIn("10.36", adr)
+        self.assertIn("3.98", adr)
+        self.assertIn("`last_cent_digit chi2`", adr)
+
     def test_readme_numbers_table_values_are_lines_gate_prints(self):
         with open(README) as f:
             readme = f.read()
-        self.assertIn("## Numbers you can rerun", readme)
-        section = readme.split("## Numbers you can rerun", 1)[1].split("\n## ", 1)[0]
-        printed = set(self.text.splitlines())
-        checked = 0
-        for row in section.splitlines():
-            cells = [c.strip() for c in row.strip().strip("|").split("|")]
-            if not row.startswith("|") or len(cells) < 4 or set(cells[0]) <= set("-: "):
-                continue
-            if cells[0] == "Figure":
-                continue
-            if "make test" in cells[3] or "make mutants" in cells[3]:
-                continue
-            value = cells[1].strip("`")
-            self.assertIn(value, printed, f"README value not printed by gate: {value!r}")
-            self.assertIn("synthetic", cells[2].lower())
-            checked += 1
-        self.assertGreaterEqual(checked, 8)
+        self.assertEqual(readme_problems(readme, set(self.text.splitlines()), discovered_test_count()), [])
 
+    def test_readme_wrong_test_count_fails_in_temp_copy(self):
+        with open(README) as f:
+            readme = f.read()
+        n = discovered_test_count()
+        self.assertIn(f"`Ran {n} tests`", readme)
+        wrong = readme.replace(f"`Ran {n} tests`", f"`Ran {n - 1} tests`")
+        with tempfile.TemporaryDirectory() as d:
+            copy = os.path.join(d, "README.md")
+            with open(copy, "w") as f:
+                f.write(wrong)
+            with open(copy) as f:
+                planted = f.read()
+        problems = readme_problems(planted, set(self.text.splitlines()), n)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("test count", problems[0])
+
+    def test_readme_headline_block_lines_are_printed_by_gate(self):
+        with open(README) as f:
+            readme = f.read()
+        head = readme.split("## Numbers you can rerun", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("### What it catches and what it provably misses", head)
+        # the headline block comes before the table
+        self.assertLess(head.index("### What it catches"), head.index("| Figure |"))
+        block = head.split("### What it catches and what it provably misses", 1)[1].split("| Figure |", 1)[0]
+        spans = re.findall(r"`([^`]+)`", block)
+        quoted = [s for s in spans if s.startswith(("screen ", "ledger "))]
+        printed = set(self.text.splitlines())
+        self.assertGreaterEqual(len(quoted), 4)
+        for s in quoted:
+            self.assertIn(s, printed)
+        self.assertIn("`python3 gate.py`", block)
+
+    def test_readme_scope_and_wording(self):
+        with open(README) as f:
+            lines = f.read().splitlines()
+        first = " ".join(lines[:6])
+        self.assertIn("integrity screens on synthetic ledgers", first)
+        self.assertIn("not a fraud-detection product", first)
+        text = "\n".join(lines)
+        self.assertNotIn("by design", text)
+        self.assertNotIn("not reproduced by a command", text)
+        self.assertIn("do not catch the threshold-evasion patterns", text)
 
 if __name__ == "__main__":
     unittest.main()

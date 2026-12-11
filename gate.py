@@ -118,6 +118,20 @@ def _proximity_ratio(result, threshold=5000.0):
     return t["ratio"]
 
 
+LAST_CENT_CRITICAL_DF9 = 16.919  # chi-square, df=9, alpha=0.05 (convention, as in benford.py)
+
+
+def last_cent_chi2(rows):
+    """Chi-square of the last cent digit against a uniform 0-9 split. A rejected
+    candidate screen (see the ADR): reported here so the rejection is reproducible,
+    never used to flag a ledger."""
+    counts = [0] * 10
+    for r in rows:
+        counts[round(r["amount"] * 100) % 10] += 1
+    expected = len(rows) / 10
+    return sum((o - expected) ** 2 / expected for o in counts)
+
+
 def render_results(receipt):
     """Every figure the README quotes, one per line, derived only from the
     receipt (no clock, no environment) so two runs print identical text."""
@@ -146,6 +160,9 @@ def render_results(receipt):
     lines.append(f"planted band tampered_wide: [{synthesize.WIDE_TAMPER_LOW}, {synthesize.WIDE_TAMPER_HIGH})")
     lines.append(f"salami skim rate per row: [{synthesize.SALAMI_LOW_RATE}, {synthesize.SALAMI_HIGH_RATE})")
     lines.append(f"minimum ledger rows to screen: {screen.MIN_RECORDS}")
+    lines.append(
+        f"first_two_digits expected share of cell 49: {benford.expected_first_two_digits()['49'] * 100:.2f}%"
+    )
     lines.append("")
     c = receipt
     crit1 = benford.CHI_SQUARE_CRITICAL["first_digit"]
@@ -161,6 +178,11 @@ def render_results(receipt):
     lines.append(
         f"threshold_proximity ratio at 5000 clean/tampered/tampered_wide/tampered_salami: "
         f"{ratios} (limit {screen.THRESHOLD_PROXIMITY_RATIO})"
+    )
+    lc = receipt["last_cent_chi2"]
+    lines.append(
+        f"last_cent_digit chi2 clean/tampered_salami: {lc['clean']:.2f} / {lc['tampered_salami']:.2f} "
+        f"(critical {LAST_CENT_CRITICAL_DF9:.2f}, df 9, not a shipped screen)"
     )
     return "\n".join(lines)
 
@@ -206,6 +228,10 @@ def run(out_dir="receipts", fixtures_dir="fixtures"):
         "tampered": tampered_result,
         "tampered_wide": tampered_wide_result,
         "tampered_salami": tampered_salami_result,
+        "last_cent_chi2": {
+            "clean": last_cent_chi2(clean_rows),
+            "tampered_salami": last_cent_chi2(tampered_salami_rows),
+        },
         "expected_tampered_screens": sorted(EXPECTED_TAMPERED_SCREENS),
         "expected_wide_tampered_screens": sorted(EXPECTED_WIDE_TAMPERED_SCREENS),
         "salami_known_limitation": (
