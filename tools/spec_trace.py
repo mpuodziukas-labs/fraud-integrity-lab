@@ -2,7 +2,9 @@
 """spec_trace: every requirement in SPEC.md is covered by a test, and every test tag names a real requirement.
 
 Requirement definition: a SPEC.md line that starts with the ID, optionally after a list
-marker or a table pipe, e.g. "- **R3** ..." , "R3. ...", "| R3 | ...".
+marker or a table pipe, e.g. "- **R3** ..." , "R3. ...", "| R3 | ...". When the spec has a
+"Requirements" heading, only lines inside that section count; other sections may start
+lines with IDs freely. With no such heading the whole file counts.
 Coverage tag: a line in any file under the tests directory containing "covers: R1, R3".
 
 Usage:
@@ -16,6 +18,7 @@ import re
 import sys
 import tempfile
 
+HEAD_RE = re.compile(r"^(#+)\s+(.*)")
 DEF_RE = re.compile(r"^\s*(?:[-*]\s+|\|\s*)?\**(R\d+)\**(?=[\s.:|)*])")
 TAG_RE = re.compile(r"covers:\s*((?:R\d+\s*,?\s*)+)")
 ID_RE = re.compile(r"R\d+")
@@ -24,7 +27,14 @@ TEST_EXT = (".py", ".sh", ".sql", ".js", ".ts")
 
 def definitions(spec_text):
     ids, dups = [], []
-    for line in spec_text.splitlines():
+    lines = spec_text.splitlines()
+    heads = [(i, len(m.group(1)), m.group(2)) for i, m in ((i, HEAD_RE.match(l)) for i, l in enumerate(lines)) if m]
+    req = [(i, lvl) for i, lvl, title in heads if title.strip().lower().startswith("requirements")]
+    if req:
+        start, lvl = req[0]
+        end = next((i for i, l2, _ in heads if i > start and l2 <= lvl), len(lines))
+        lines = lines[start + 1:end]
+    for line in lines:
         m = DEF_RE.match(line)
         if m:
             (dups if m.group(1) in ids else ids).append(m.group(1))
@@ -80,7 +90,9 @@ def selftest():
         ("clean", good_spec, good_test, 0),
         ("uncovered", good_spec, "# covers: R1, R2\n", 1),
         ("unknown tag", good_spec, good_test + "# covers: R9\n", 1),
-        ("duplicate id", good_spec + "- R1 again\n", good_test, 1),
+        ("duplicate id", good_spec.replace("## Notes", "- R1 again\n## Notes"), good_test, 1),
+        ("id outside Requirements is not a definition", good_spec + "## Limits\n- R1 to R3 run offline\n", good_test, 0),
+        ("no Requirements heading counts whole file", "# SPEC\n- **R1** a\n- R1 again\n", "# covers: R1\n", 1),
         ("empty spec", "# SPEC\nno ids here\n", "def test_a():\n    pass\n", 1),
         ("mention is not a definition", "# SPEC\nSee R1 later.\n", "# covers: R1\n", 1),
         ("no tag means no coverage", good_spec, "R1 R2 R3 mentioned without tag\n", 1),
