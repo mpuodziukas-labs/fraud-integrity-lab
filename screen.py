@@ -7,9 +7,21 @@ produces a lead, never an accusation. The only two verdict words this module
 ever emits are CONFORMING and NON-CONFORMING-INVESTIGATE — an anomaly is a
 reason to look closer, not a finding of wrongdoing. See README.md.
 """
+import math
+import sys
 from collections import Counter
 
 import benford
+
+# Minimum ledger size: the smallest n at which every first-two-digit cell has
+# an expected count of at least 5 (the usual chi-square validity rule of thumb,
+# cited as convention). Below it the Benford statistics are not meaningful, so
+# run_screens refuses instead of returning a verdict.
+MIN_RECORDS = math.ceil(5 / min(benford.expected_first_two_digits().values()))
+
+
+class InsufficientDataError(ValueError):
+    """Ledger too small to screen. Raised instead of returning a verdict."""
 
 # Empirically tuned against synthesize.py's clean/tampered fixtures (see that
 # module's comment) — clean max single-amount share sits at 0.08%, the planted
@@ -134,6 +146,10 @@ def run_screens(rows):
     """rows: list of {"id":..., "amount":..., "label":...} (as produced by
     synthesize.py or read from a ledger csv). Returns per-screen results plus
     an overall CONFORMING / NON-CONFORMING-INVESTIGATE verdict."""
+    if len(rows) < MIN_RECORDS:
+        raise InsufficientDataError(
+            f"ledger has {len(rows)} rows, need at least {MIN_RECORDS} to screen"
+        )
     amounts = [r["amount"] for r in rows]
     screens = [
         benford_first_digit_screen(amounts),
@@ -162,5 +178,9 @@ if __name__ == "__main__":
     parser.add_argument("csv_path")
     args = parser.parse_args()
     rows = synthesize.read_csv(args.csv_path)
-    result = run_screens(rows)
+    try:
+        result = run_screens(rows)
+    except InsufficientDataError as e:
+        print(f"[screen] REFUSED: {e}", file=sys.stderr)
+        sys.exit(1)
     print(json.dumps(result, indent=2, sort_keys=True))
