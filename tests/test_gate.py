@@ -3,6 +3,7 @@ test_demoN_gate.py convention: exercise the check functions directly, not
 just the CLI)."""
 import sys
 import os
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -78,7 +79,12 @@ class TestCheckSalami(unittest.TestCase):
 
 class TestRunEndToEnd(unittest.TestCase):
     def test_run_produces_expected_receipt_shape(self):
-        receipt = gate.run(out_dir="/tmp/fraud-integrity-lab-test-receipts")
+        with tempfile.TemporaryDirectory() as d:
+            receipt = gate.run(
+                out_dir=os.path.join(d, "receipts"),
+                fixtures_dir=os.path.join(d, "fixtures"),
+            )
+            self.assertTrue(os.path.isfile(os.path.join(d, "receipts", "benford-run.json")))
         self.assertEqual(receipt["clean"]["overall_verdict"], "CONFORMING")
         self.assertEqual(receipt["tampered"]["overall_verdict"], "NON-CONFORMING-INVESTIGATE")
         self.assertEqual(receipt["tampered_wide"]["overall_verdict"], "NON-CONFORMING-INVESTIGATE")
