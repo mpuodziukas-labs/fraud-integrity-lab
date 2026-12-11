@@ -70,7 +70,7 @@ What each screen misses on these planted patterns, read from the coverage rows a
 
 ## The planted patterns
 
-`synthesize.generate_tampered()` takes the base ledger and overwrites a fixed fraction of rows with invented amounts, uniform inside a band just under a 5000 approval threshold. That is a classic threshold-splitting pattern. The narrow band is flagged by three screens. The widened band, same rows and same seed, evaded the original four screens and is closed by `threshold_proximity` alone. `make mutants` proves both claims: with the named screens disabled in memory, each fixture silently passes as `CONFORMING`. `generate_salami()` is the honest counter-case described above.
+`synthesize.generate_tampered()` takes the base ledger and overwrites a fixed fraction of rows with invented amounts, uniform inside a band just under a 5000 approval threshold. That is a classic threshold-splitting pattern. The narrow band is flagged by three screens. The widened band, same rows and same seed, evaded the original four screens and is closed by `threshold_proximity` alone. `make mutants` checks both claims: with the named screens disabled in memory, each fixture silently passes as `CONFORMING`. `generate_salami()` is the honest counter-case described above.
 
 ## Mutation proof
 
