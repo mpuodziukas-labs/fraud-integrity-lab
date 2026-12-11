@@ -3,7 +3,7 @@ fixtures and asserts they land on the expected verdicts (typed errors,
 fail-closed) -- the demo's teeth. Mirrors ds-decision-lab's gate.py/receipts
 conventions (typed exceptions, json.dump(..., sort_keys=True)).
 
-Exit 0 + writes receipts/benford-run.json on success.
+Exit 0 + writes receipts/benford-run.json and receipts/RESULTS.md on success.
 Exit 1, no receipts written, on any UnexpectedVerdictError (fail-closed).
 
 Receipts carry no wall-clock timestamp by design: the fixtures are seeded and
@@ -14,8 +14,12 @@ import json
 import sys
 from pathlib import Path
 
+import benford
 import screen
 import synthesize
+
+LEDGERS = ("clean", "tampered", "tampered_wide", "tampered_salami")
+PLANTED_LEDGERS = LEDGERS[1:]
 
 EXPECTED_TAMPERED_SCREENS = {"first_two_digits", "duplicate_concentration", "threshold_proximity"}
 # The widened-band ([4700,5000)) evasion fixture: closed ONLY by
@@ -105,6 +109,62 @@ def check_salami(result):
         )
 
 
+def _screen(result, name):
+    return next(x for x in result["screens"] if x["screen"] == name)
+
+
+def _proximity_ratio(result, threshold=5000.0):
+    t = next(x for x in _screen(result, "threshold_proximity")["thresholds"] if x["threshold"] == threshold)
+    return t["ratio"]
+
+
+def render_results(receipt):
+    """Every figure the README quotes, one per line, derived only from the
+    receipt (no clock, no environment) so two runs print identical text."""
+    n_screens = len(receipt["clean"]["screens"])
+    lines = ["# fraud-integrity-lab results (all data synthetic)", ""]
+    for name in LEDGERS:
+        r = receipt[name]
+        lines.append(
+            f"ledger {name}: rows={r['n_records']} "
+            f"planted={receipt['planted_rows'][name]}/{r['n_records']} "
+            f"flagged={len(r['flagged_screens'])}/{n_screens} overall={r['overall_verdict']}"
+        )
+    lines.append("")
+    for s in receipt["clean"]["screens"]:
+        name = s["screen"]
+        cell = {
+            led: "FLAG" if name in receipt[led]["flagged_screens"] else "pass" for led in LEDGERS
+        }
+        caught = sum(1 for led in PLANTED_LEDGERS if cell[led] == "FLAG")
+        planted = " ".join(f"{led}={cell[led]}" for led in PLANTED_LEDGERS)
+        lines.append(
+            f"screen {name}: caught {caught}/{len(PLANTED_LEDGERS)} planted ledgers ({planted}) clean={cell['clean']}"
+        )
+    lines.append("")
+    lines.append(f"planted band tampered: [{synthesize.TAMPER_LOW}, {synthesize.TAMPER_HIGH})")
+    lines.append(f"planted band tampered_wide: [{synthesize.WIDE_TAMPER_LOW}, {synthesize.WIDE_TAMPER_HIGH})")
+    lines.append(f"salami skim rate per row: [{synthesize.SALAMI_LOW_RATE}, {synthesize.SALAMI_HIGH_RATE})")
+    lines.append(f"minimum ledger rows to screen: {screen.MIN_RECORDS}")
+    lines.append("")
+    c = receipt
+    crit1 = benford.CHI_SQUARE_CRITICAL["first_digit"]
+    crit2 = benford.CHI_SQUARE_CRITICAL["first_two_digits"]
+    fd = [_screen(c[led], "first_digit")["chi_square"] for led in ("clean", "tampered")]
+    ftd = [_screen(c[led], "first_two_digits")["chi_square"] for led in ("clean", "tampered", "tampered_wide")]
+    lines.append(f"first_digit chi2 clean/tampered: {fd[0]:.2f} / {fd[1]:.2f} (critical {crit1:.2f})")
+    lines.append(
+        f"first_two_digits chi2 clean/tampered/tampered_wide: "
+        f"{ftd[0]:.2f} / {ftd[1]:.2f} / {ftd[2]:.2f} (critical {crit2:.2f})"
+    )
+    ratios = " / ".join(f"{_proximity_ratio(c[led]):.2f}" for led in LEDGERS)
+    lines.append(
+        f"threshold_proximity ratio at 5000 clean/tampered/tampered_wide/tampered_salami: "
+        f"{ratios} (limit {screen.THRESHOLD_PROXIMITY_RATIO})"
+    )
+    return "\n".join(lines)
+
+
 def run(out_dir="receipts", fixtures_dir="fixtures"):
     fixtures_path = Path(fixtures_dir)
     fixtures_path.mkdir(parents=True, exist_ok=True)
@@ -136,7 +196,12 @@ def run(out_dir="receipts", fixtures_dir="fixtures"):
     check_tampered_wide(tampered_wide_result)
     check_salami(tampered_salami_result)
 
+    planted = {
+        name: sum(1 for r in rows if r["label"] == "SYNTHETIC-TAMPERED")
+        for name, rows in zip(LEDGERS, (clean_rows, tampered_rows, tampered_wide_rows, tampered_salami_rows))
+    }
     receipt = {
+        "planted_rows": planted,
         "clean": clean_result,
         "tampered": tampered_result,
         "tampered_wide": tampered_wide_result,
@@ -154,6 +219,9 @@ def run(out_dir="receipts", fixtures_dir="fixtures"):
     with open(out_path / "benford-run.json", "w") as f:
         json.dump(receipt, f, indent=2, sort_keys=True)
         f.write("\n")
+
+    with open(out_path / "RESULTS.md", "w") as f:
+        f.write(render_results(receipt) + "\n")
 
     tamper_pct = synthesize.TAMPER_FRACTION * 100
     report_lines = [
@@ -203,6 +271,7 @@ def main():
         f"flagged={receipt['tampered_wide']['flagged_screens']} "
         f"tampered_salami={receipt['tampered_salami']['overall_verdict']} (known limitation)"
     )
+    print(render_results(receipt))
     return 0
 
 

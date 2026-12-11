@@ -81,6 +81,12 @@
   "expected_wide_tampered_screens": [
     "threshold_proximity"
   ],
+  "planted_rows": {
+    "clean": 0,
+    "tampered": 60,
+    "tampered_salami": 5000,
+    "tampered_wide": 60
+  },
   "salami_known_limitation": "proportional salami-slicing evades every screen in this module -- see docs/adr/0001-benford-screens.md 'known coverage boundary'",
   "tampered": {
     "flagged_screens": [
