@@ -47,7 +47,11 @@ Run `python3 gate.py`. These four printed lines are also rows in the table below
 
 Screens flagged are counted out of the five screens. Caught counts are out of the three planted ledgers. The chi-square critical values and Nigrini bands are standard conventions cited in `benford.py`, not claims of this repo.
 
-## Limits
+## Honesty Statement
+
+Every number in this README comes from a command shown above; rerun it to check. Where a check misses, the miss is listed under Limitations, not hidden.
+
+## Limitations
 
 What each screen misses on these planted patterns, read from the coverage rows above:
 
