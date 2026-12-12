@@ -1,10 +1,10 @@
 # fraud-integrity-lab: Benford's Law and anomaly screening
 
-A lab of integrity screens on synthetic ledgers, not a fraud-detection product. The repository name refers to the fraud-shaped patterns planted in the data; nothing here detects fraud in a real ledger.
+Five integrity screens on synthetic ledgers with planted threshold-evasion patterns. `threshold_proximity` flags 2/3 of the planted ledgers and the other four screens flag 0/3 or 1/3; the misses are listed under Limits. This repo is a lab, not a fraud-detection product: the name refers to the fraud-shaped patterns planted in the data, and nothing here detects fraud in a real ledger.
 
 **All data here is synthetic.** No real ledger, customer or transaction appears anywhere in this repository.
 
-One command, from a fresh clone: `make all` (tests, mutation proof, regenerate receipts). Needs only Python 3 and the standard library. Override the interpreter with `make all PYTHON=/path/to/python3`.
+One command, from a fresh clone: `make all` (tests, mutation check, regenerate receipts). Needs only Python 3 and the standard library. Override the interpreter with `make all PYTHON=/path/to/python3`.
 
 Every screen returns one of two verdicts, `CONFORMING` or `NON-CONFORMING-INVESTIGATE`. A flag is a lead for a human reviewer, not an accusation, and the word "fraud" is never emitted as a verdict. Scope and success criteria are in `SPEC.md`.
 
@@ -18,9 +18,9 @@ Spec: `SPEC.md`. Every requirement names its oracle command and is covered by a 
 
 Run `python3 gate.py`. These four printed lines are also rows in the table below.
 
-- Catches the threshold-evasion patterns: `screen threshold_proximity: caught 2/3 planted ledgers (tampered=FLAG tampered_wide=FLAG tampered_salami=pass) clean=pass`.
+- Catches the threshold-evasion patterns, in the screen that measures mass under the threshold: `screen threshold_proximity: caught 2/3 planted ledgers (tampered=FLAG tampered_wide=FLAG tampered_salami=pass) clean=pass`.
 - Misses them, in the screens that read digit and roundness: `screen first_digit: caught 0/3 planted ledgers (tampered=pass tampered_wide=pass tampered_salami=pass) clean=pass` and `screen round_number_excess: caught 0/3 planted ledgers (tampered=pass tampered_wide=pass tampered_salami=pass) clean=pass`.
-- Misses salami-slicing in every screen: `ledger tampered_salami: rows=5000 planted=5000/5000 flagged=0/5 overall=CONFORMING`. All 5000 rows are planted and the ledger still passes.
+- Misses salami-slicing, in every screen: `ledger tampered_salami: rows=5000 planted=5000/5000 flagged=0/5 overall=CONFORMING`. All 5000 rows are planted and the ledger still passes.
 
 | Figure | Value | Label | Command |
 |---|---|---|---|
@@ -47,14 +47,14 @@ Run `python3 gate.py`. These four printed lines are also rows in the table below
 
 Screens flagged are counted out of the five screens. Caught counts are out of the three planted ledgers. The chi-square critical values and Nigrini bands are standard conventions cited in `benford.py`, not claims of this repo.
 
-## Honest limits
+## Limits
 
 What each screen misses on these planted patterns, read from the coverage rows above:
 
 - The `first_digit` and `round_number_excess` screens do not catch the threshold-evasion patterns in these ledgers. Each caught 0/3 planted ledgers (narrow, widened and salami; coverage rows above). On the narrow ledger the first-digit chi-square is 6.70 against a critical value of 15.51 (chi-square line above).
 - `first_two_digits` and `duplicate_concentration` catch the narrow pattern and miss the widened one. Widening the band dilutes both signals. The widened first-two-digit chi-square sits under its critical value (line above), which is the evasion.
 - `threshold_proximity` catches both threshold patterns because it compares mass just under a declared threshold with an equal-width band below it, which does not depend on how wide the invented range is.
-- **Every screen misses proportional salami-slicing.** A small independent skim on every row is not threshold-adjacent, barely moves the leading digits, and introduces no round or duplicate amounts. The salami ledger has every row planted and still passes as `CONFORMING`. `gate.py` asserts this miss on purpose, so the limit is receipted rather than hidden. A last-cent-digit test was tried and rejected because it does not separate the salami ledger from the clean one: chi-square 10.36 on the clean ledger and 3.98 on the salami ledger, against a critical value of 16.92 (row `last_cent_digit chi2` above, printed by `python3 gate.py`). The salami ledger is the more uniform of the two, so there is no signal to screen on.
+- **Every screen misses proportional salami-slicing.** A small independent skim on every row is not threshold-adjacent, barely moves the leading digits, and introduces no round or duplicate amounts. The salami ledger has every row planted and still passes as `CONFORMING`. `gate.py` asserts this miss on purpose, so the limit is printed with the other results. A last-cent-digit test was tried and rejected because it does not separate the salami ledger from the clean one: chi-square 10.36 on the clean ledger and 3.98 on the salami ledger, against a critical value of 16.92 (row `last_cent_digit chi2` above, printed by `python3 gate.py`). The salami ledger is the more uniform of the two, so there is no signal to screen on.
 - Nothing here was run on real data. The thresholds were tuned against the synthetic fixtures, so no false-positive or detection rate on real ledgers is claimed.
 - A ledger below the minimum row count, including an empty or one-row ledger, is refused with an error and exit code 1, not given a verdict.
 
@@ -70,11 +70,11 @@ What each screen misses on these planted patterns, read from the coverage rows a
 
 ## The planted patterns
 
-`synthesize.generate_tampered()` takes the base ledger and overwrites a fixed fraction of rows with invented amounts, uniform inside a band just under a 5000 approval threshold. That is a classic threshold-splitting pattern. The narrow band is flagged by three screens. The widened band, same rows and same seed, evaded the original four screens and is closed by `threshold_proximity` alone. `make mutants` checks both claims: with the named screens disabled in memory, each fixture silently passes as `CONFORMING`. `generate_salami()` is the honest counter-case described above.
+`synthesize.generate_tampered()` takes the base ledger and overwrites a fixed fraction of rows with invented amounts, uniform inside a band just under a 5000 approval threshold. That is a classic threshold-splitting pattern. The narrow band is flagged by three screens. The widened band, same rows and same seed, evaded the original four screens and is closed by `threshold_proximity` alone. `make mutants` checks both statements: with the named screens disabled in memory, each fixture silently passes as `CONFORMING`. `generate_salami()` is the counter-case described above.
 
-## Mutation proof
+## Mutation check
 
-`mutation_check.py` runs two kinds of proof. First, it disables the catching screens in memory and shows the planted fixtures then pass silently. Second, it applies named one-line code mutants (off-by-one thresholds, flipped comparisons, a disabled screen, an inverted gate check) to a scratch copy of the repo, reruns the whole suite there, and requires the named test to be among the failures. A control run on the unmutated copy must pass first. Any surviving mutant, or one killed by a different test, exits nonzero. The mutants and their killing tests are listed in `mutation_check.py`.
+`mutation_check.py` runs two kinds of check. First, it disables the catching screens in memory and shows the planted fixtures then pass silently. Second, it applies named one-line code mutants (off-by-one thresholds, flipped comparisons, a disabled screen, an inverted gate check) to a scratch copy of the repo, reruns the whole suite there, and requires the named test to be among the failures. A control run on the unmutated copy must pass first. Any surviving mutant, or one killed by a different test, exits nonzero. The mutants and their killing tests are listed in `mutation_check.py`.
 
 ## Files
 
@@ -82,8 +82,8 @@ What each screen misses on these planted patterns, read from the coverage rows a
 - `synthesize.py`: seeded, deterministic clean, tampered, tampered-wide and salami ledger generators.
 - `screen.py`: the five screens and the overall verdict. Refuses undersized ledgers.
 - `gate.py`: runs all four fixtures, asserts the expected verdicts (typed errors, fail-closed), writes `receipts/benford-run.json`, `receipts/run-report.md` and `receipts/RESULTS.md`.
-- `mutation_check.py`: the mutation proof above.
-- `tests/`: unit tests, including `tests/test_evasions.py` (the two red-team-confirmed evasions) and `tests/test_edge_ledgers.py` (empty ledgers and exact boundaries).
+- `mutation_check.py`: the mutation check above.
+- `tests/`: unit tests, including `tests/test_evasions.py` (the widened-band and salami evasions) and `tests/test_edge_ledgers.py` (empty ledgers and exact boundaries).
 - `Makefile`: `test`, `mutants`, `regen`, `all`.
 - `SPEC.md`: requirements with oracle commands, non-goals, traceability.
 - `RUNBOOK.md`: failure modes. `docs/adr/0001-benford-screens.md`: why MAD plus chi-square, why the planted pattern evades first-digit, the `threshold_proximity` addendum, the known coverage boundary.

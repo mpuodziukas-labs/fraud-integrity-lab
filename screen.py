@@ -4,7 +4,7 @@ concentration, round-number excess).
 
 Screening discipline (AU-C 240 / fraud-triangle framing): every screen below
 produces a lead, never an accusation. The only two verdict words this module
-ever emits are CONFORMING and NON-CONFORMING-INVESTIGATE — an anomaly is a
+ever emits are CONFORMING and NON-CONFORMING-INVESTIGATE. An anomaly is a
 reason to look closer, not a finding of wrongdoing. See README.md.
 """
 import math
@@ -24,7 +24,7 @@ class InsufficientDataError(ValueError):
     """Ledger too small to screen. Raised instead of returning a verdict."""
 
 # Empirically tuned against synthesize.py's clean/tampered fixtures (see that
-# module's comment) — clean max single-amount share sits at 0.08%, the planted
+# module's comment): clean max single-amount share sits at 0.08%, the planted
 # threshold-splitting pattern sits at 0.34%; the threshold below is centered
 # between them with margin on both sides.
 DUPLICATE_CONCENTRATION_THRESHOLD = 0.0015  # 0.15% of records sharing one amount

@@ -105,7 +105,7 @@ class TestRunTest(unittest.TestCase):
     def test_run_first_digit_test_flags_chi_square_nonconformity_even_with_low_mad(self):
         # A concentrated spike large enough to blow the chi-square critical value
         # but too small to move MAD out of "close conformity" must still flag
-        # NON-CONFORMING-INVESTIGATE — chi-square is a co-equal trigger, not MAD-only.
+        # NON-CONFORMING-INVESTIGATE: chi-square is a co-equal trigger, not MAD-only.
         amounts = []
         expected = benford.expected_first_digit()
         n = 10000
@@ -120,7 +120,7 @@ class TestRunTest(unittest.TestCase):
 class TestChiSquareCritical(unittest.TestCase):
     def test_critical_values_are_standard_table_values(self):
         # alpha=0.05, df=8 (first-digit, 9 cells) and df=89 (first-two-digits, 90
-        # cells) — standard chi-square distribution table values, cited as
+        # cells): standard chi-square distribution table values, cited as
         # convention (same treatment as the Nigrini MAD bands).
         self.assertAlmostEqual(benford.CHI_SQUARE_CRITICAL["first_digit"], 15.5073, places=3)
         self.assertAlmostEqual(benford.CHI_SQUARE_CRITICAL["first_two_digits"], 112.022, places=2)

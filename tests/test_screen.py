@@ -1,5 +1,5 @@
 """Red-first tests for screen.py: the four screens + overall verdict, run over
-the actual synthesize.py fixtures (empirically tuned split — see synthesize.py
+the actual synthesize.py fixtures (empirically tuned split; see synthesize.py
 comment and docs/adr/0001-benford-screens.md)."""
 import sys
 import os
@@ -26,7 +26,7 @@ class TestIndividualScreens(unittest.TestCase):
         self.assertEqual(r["verdict"], "NON-CONFORMING-INVESTIGATE")
 
     def test_round_number_excess_conforming_on_both(self):
-        # The planted pattern here does not stuff round hundreds — this screen is
+        # The planted pattern here does not stuff round hundreds; this screen is
         # a complementary check, not guaranteed to fire on every fraud shape.
         self.assertEqual(screen.round_number_excess_screen(self.clean_amounts)["verdict"], "CONFORMING")
         self.assertEqual(screen.round_number_excess_screen(self.tampered_amounts)["verdict"], "CONFORMING")

@@ -1,16 +1,16 @@
 """Seeded, deterministic synthetic ledger generators.
 
-CLEAN: amounts drawn from a multiplicative (lognormal) process — this class of
+CLEAN: amounts drawn from a multiplicative (lognormal) process. This class of
 process is naturally Benford-conforming because it is scale-invariant (see
 docs/adr/0001-benford-screens.md).
 
 TAMPERED: the same base population, with a fraction of rows overwritten by a
-classic threshold-splitting fraud pattern — invented amounts drawn uniformly
+classic threshold-splitting fraud pattern: invented amounts drawn uniformly
 from [4000, 5000), just under a $5,000 approval threshold, rounded to a coarse
 $25 step (real invented-amount fraud tends to cluster on round-ish figures,
 which also creates duplicate-amount concentration).
 
-All rows are labeled SYNTHETIC-CLEAN or SYNTHETIC-TAMPERED — this is fabricated
+All rows are labeled SYNTHETIC-CLEAN or SYNTHETIC-TAMPERED. This is fabricated
 demonstration data, never real financial records.
 """
 import csv
@@ -21,7 +21,7 @@ SEED = 20260823
 DEFAULT_N = 5000
 # Tuned empirically (see screen.py's chi-square thresholds) so the planted pattern
 # clears the first-two-digit chi-square critical value while staying under the
-# first-digit one — demonstrating that threshold-splitting hides in the coarse
+# first-digit one, which shows that threshold-splitting hides in the coarse
 # first-digit test but surfaces in the finer first-two-digit + duplicate screens.
 TAMPER_FRACTION = 0.012
 TAMPER_LOW = 4950.0
@@ -78,12 +78,12 @@ def generate_tampered(
     round_step=TAMPER_ROUND_STEP,
     bypass=False,
 ):
-    """bypass=True produces the base population with NO tampering applied — used
-    by mutation_check.py to prove the tampered fixture's detection is load-bearing
-    on the planted pattern, not an artifact of the base generator.
+    """bypass=True produces the base population with NO tampering applied. Used
+    by mutation_check.py to check that the tampered fixture's detection depends
+    on the planted pattern, not on the base generator.
 
     low/high default to the shipped $50-wide band (TAMPER_LOW/TAMPER_HIGH);
-    pass WIDE_TAMPER_LOW/WIDE_TAMPER_HIGH for the $300-wide evasion fixture —
+    pass WIDE_TAMPER_LOW/WIDE_TAMPER_HIGH for the $300-wide evasion fixture,
     same generative shape, wider invented-amount range, at the same
     tamper_fraction and seed."""
     amounts = _base_amounts(n, seed)

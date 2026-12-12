@@ -58,7 +58,7 @@ Assume the repo was found misleading six months from now. The likely causes, and
 
 ## Latency budget
 
-`python3 gate.py`: under 5 seconds on a laptop. `make test`: under 10 seconds. `make mutants`: under 60 seconds. Standard library only.
+`python3 gate.py`: under 5 seconds on a laptop (0.13 s measured, one run). `make test`: under 10 seconds (0.7 s measured, 89 tests, one run). `make mutants`: under 60 seconds (7.4 s measured, one run). Standard library only.
 
 ## Traceability
 

@@ -133,7 +133,7 @@ targets. `THRESHOLD_PROXIMITY_MIN_CONTROL=5` guards against flagging on
 small-sample noise at a threshold with too few control-window points to
 compare against.
 
-`mutation_check.py` proves this is load-bearing, not incidental: disabling
+`mutation_check.py` checks that this screen is the one doing the work: disabling
 `threshold_proximity` alone (leaving the three original screens active)
 reproduces the pre-fix evasion on `tampered-wide.csv`; it falls back to
 `CONFORMING`.

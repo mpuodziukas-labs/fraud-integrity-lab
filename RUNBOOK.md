@@ -4,7 +4,7 @@
 
 `python3 gate.py` is the reviewer-facing contract: generates ~5,000-row
 seeded synthetic ledgers, runs five screens over each, writes a receipt.
-Runtime well under 1 second (no I/O beyond one CSV-shaped write; no
+Runtime 0.13 s measured on a laptop, one run (no I/O beyond one CSV-shaped write; no
 external services).
 
 ## Failure modes

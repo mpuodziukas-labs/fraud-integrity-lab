@@ -3,13 +3,13 @@ MAD (mean absolute deviation) and chi-square conformity statistics, and the
 Nigrini MAD conformity bands.
 
 Screening framing: these statistics flag numeric patterns worth a closer look.
-They are leads, not accusations (AU-C 240 discipline — see README.md).
+They are leads, not accusations (AU-C 240 discipline; see README.md).
 """
 import math
 
 # Nigrini MAD conformity bands (Nigrini, "Forensic Analytics", standard convention
 # cited across the forensic-accounting literature). Cited here as a convention for
-# interpreting MAD magnitude — NOT independently re-derived or receipted as a claim
+# interpreting MAD magnitude, NOT independently re-derived or receipted as a claim
 # of this codebase's own; see docs/adr/0001-benford-screens.md.
 #
 # First-digit test (9 cells):
