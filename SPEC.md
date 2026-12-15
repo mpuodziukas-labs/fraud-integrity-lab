@@ -34,15 +34,15 @@ Each requirement names the command whose output decides it. A test covers a requ
 
 ## Edge cases
 
-| case | expected | requirement |
-|---|---|---|
-| empty ledger, header-only file, one-row file | refused, exit 1, message names the minimum | R6 |
-| one row below the minimum | refused | R6 |
-| exactly the minimum rows | screened | R6, R7 |
-| duplicate or round share exactly at its threshold | `CONFORMING` | R1 |
-| proximity ratio exactly at its limit | `CONFORMING` | R1 |
-| amount exactly at the threshold | outside the proximity window | R1 |
-| control window below its minimum point count | skipped, not flagged | R1 |
+| case | expected | requirement | checked by |
+|---|---|---|---|
+| empty ledger, header-only file, one-row file | refused, exit 1, message names the minimum | R6 | `python3 -m unittest tests.test_edge_ledgers` |
+| one row below the minimum | refused | R6 | `python3 -m unittest tests.test_edge_ledgers.TestRefuseInsufficientLedgers.test_one_below_minimum_is_refused` |
+| exactly the minimum rows | screened | R6, R7 | `python3 -m unittest tests.test_edge_ledgers` |
+| duplicate or round share exactly at its threshold | `CONFORMING` | R1 | `python3 -m unittest tests.test_edge_ledgers` |
+| proximity ratio exactly at its limit | `CONFORMING` | R1 | `python3 -m unittest tests.test_edge_ledgers` |
+| amount exactly at the threshold | outside the proximity window | R1 | `python3 -m unittest tests.test_edge_ledgers` |
+| control window below its minimum point count | skipped, not flagged | R1 | `python3 -m unittest tests.test_edge_ledgers` |
 
 ## Failure modes (pre-mortem)
 
@@ -53,7 +53,7 @@ Assume the repo was found misleading six months from now. The likely causes, and
 | a screen threshold drifts and the clean ledger is flagged | `python3 gate.py` exits 1 on the clean fixture (R2) |
 | a screen is weakened and a planted pattern passes | `make mutants` disables the screens in memory and applies named code mutants (R12) |
 | a README figure drifts from the gate output | `tests/test_gate.py` compares README rows to gate lines (R9) |
-| a miss is quietly dropped from the claims | the gate asserts the salami miss (R5) |
+| a miss is quietly dropped from the claims | `python3 gate.py` asserts the salami miss (R5) |
 | a requirement loses its test | `tests/test_spec_trace.py` fails `make test` (R14) |
 
 ## Latency budget
