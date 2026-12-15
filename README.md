@@ -47,6 +47,14 @@ Run `python3 gate.py`. These four printed lines are also rows in the table below
 
 Screens flagged are counted out of the five screens. Caught counts are out of the three planted ledgers. The chi-square critical values and Nigrini bands are standard conventions cited in `benford.py`, not claims of this repo.
 
+## Quickstart
+
+```sh
+make test
+```
+
+`make selftest` runs the planted-bug check: each planted bug must make the tests fail.
+
 ## Honesty Statement
 
 Every number in this README comes from a command shown above; rerun it to check. Where a check misses, the miss is listed under Limitations, not hidden.

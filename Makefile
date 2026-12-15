@@ -12,3 +12,6 @@ regen:
 	$(PYTHON) gate.py
 
 all: test mutants regen
+
+.PHONY: selftest
+selftest: mutants  ## planted-bug run: every planted bug must be caught
