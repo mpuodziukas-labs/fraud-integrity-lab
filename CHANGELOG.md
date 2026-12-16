@@ -22,3 +22,7 @@
 - 2026-08-22 docs: work-sim reviewer path
 - 2026-08-22 fix: satisfy staff-signal RUNNABLE + SCALE-ANCHOR gates
 - 2026-08-22 feat: benford and anomaly screening lab
+## 2026-12-16
+
+- docs: first-screen if/then block, control map with OSCAL file, plainer README prose
+

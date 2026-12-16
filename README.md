@@ -1,6 +1,28 @@
 # fraud-integrity-lab: Benford's Law and anomaly screening
 
-Five integrity screens on synthetic ledgers with planted threshold-evasion patterns. `threshold_proximity` flags 2/3 of the planted ledgers and the other four screens flag 0/3 or 1/3; the misses are listed under Limits. This repo is a lab, not a fraud-detection product: the name refers to the fraud-shaped patterns planted in the data, and nothing here detects fraud in a real ledger.
+Five integrity screens on synthetic ledgers with planted threshold-evasion patterns. `threshold_proximity` flags 2/3 of the planted ledgers and the other four screens flag 0/3 or 1/3; the misses are listed under Limits. This repo is a lab, not a fraud-detection product. The name refers to the fraud-shaped patterns planted in the data. Nothing here detects fraud in a real ledger.
+
+<!-- if-then:begin sha=4f7938db -->
+Screens a ledger for threshold evasion and calls each hit a lead, never fraud.
+
+| if | then | expect |
+|---|---|---|
+| you want to see the planted tampered ledger flagged by three of five screens | run `python3 screen.py fixtures/tampered.csv` | exit 0, last lines below |
+
+```text
+      ],
+      "verdict": "NON-CONFORMING-INVESTIGATE"
+    }
+  ]
+}
+```
+
+| caught | limit |
+|---|---|
+| overall_verdict NON-CONFORMING-INVESTIGATE; flagged first_two_digits; flagged duplicate_concentration; flagged threshold_proximity; n_records 5000 | Salami-slicing passes every screen: the planted tampered_salami ledger has 5000/5000 planted rows and flags 0/5. Data is synthetic. |
+
+Exit 0 means these checks passed on this repo's own cases. It does not grade any other result.
+<!-- if-then:end -->
 
 **All data here is synthetic.** No real ledger, customer or transaction appears anywhere in this repository.
 
@@ -65,10 +87,10 @@ What each screen misses on these planted patterns, read from the coverage rows a
 
 - The `first_digit` and `round_number_excess` screens do not catch the threshold-evasion patterns in these ledgers. Each caught 0/3 planted ledgers (narrow, widened and salami; coverage rows above). On the narrow ledger the first-digit chi-square is 6.70 against a critical value of 15.51 (chi-square line above).
 - `first_two_digits` and `duplicate_concentration` catch the narrow pattern and miss the widened one. Widening the band dilutes both signals. The widened first-two-digit chi-square sits under its critical value (line above), which is the evasion.
-- `threshold_proximity` catches both threshold patterns because it compares mass just under a declared threshold with an equal-width band below it, which does not depend on how wide the invented range is.
-- **Every screen misses proportional salami-slicing.** A small independent skim on every row is not threshold-adjacent, barely moves the leading digits, and introduces no round or duplicate amounts. The salami ledger has every row planted and still passes as `CONFORMING`. `gate.py` asserts this miss on purpose, so the limit is printed with the other results. A last-cent-digit test was tried and rejected because it does not separate the salami ledger from the clean one: chi-square 10.36 on the clean ledger and 3.98 on the salami ledger, against a critical value of 16.92 (row `last_cent_digit chi2` above, printed by `python3 gate.py`). The salami ledger is the more uniform of the two, so there is no signal to screen on.
+- `threshold_proximity` catches both threshold patterns because it compares mass just under a declared threshold with an equal-width band below it. This does not depend on how wide the invented range is.
+- **Every screen misses proportional salami-slicing.** A small independent skim on every row is not threshold-adjacent and barely moves the leading digits. It introduces no round or duplicate amounts. The salami ledger has every row planted and still passes as `CONFORMING`. `gate.py` asserts this miss on purpose, so the limit is printed with the other results. A last-cent-digit test was tried and rejected because it does not separate the salami ledger from the clean one. The chi-square is 10.36 on the clean ledger and 3.98 on the salami ledger. The critical value is 16.92 (row `last_cent_digit chi2` above, printed by `python3 gate.py`). The salami ledger is the more uniform of the two, so there is no signal to screen on.
 - Nothing here was run on real data. The thresholds were tuned against the synthetic fixtures, so no false-positive or detection rate on real ledgers is claimed.
-- A ledger below the minimum row count, including an empty or one-row ledger, is refused with an error and exit code 1, not given a verdict.
+- A ledger below the minimum row count, including an empty or one-row ledger, is refused with an error and exit code 1. It is not given a verdict.
 
 ## Screens
 
@@ -86,7 +108,7 @@ What each screen misses on these planted patterns, read from the coverage rows a
 
 ## Mutation check
 
-`mutation_check.py` runs two kinds of check. First, it disables the catching screens in memory and shows the planted fixtures then pass silently. Second, it applies named one-line code mutants (off-by-one thresholds, flipped comparisons, a disabled screen, an inverted gate check) to a scratch copy of the repo, reruns the whole suite there, and requires the named test to be among the failures. A control run on the unmutated copy must pass first. Any surviving mutant, or one killed by a different test, exits nonzero. The mutants and their killing tests are listed in `mutation_check.py`.
+`mutation_check.py` runs two kinds of check. First, it disables the catching screens in memory and shows the planted fixtures then pass silently. Second, it applies named one-line code mutants (off-by-one thresholds, flipped comparisons, a disabled screen, an inverted gate check) to a scratch copy of the repo. It reruns the whole suite there and requires the named test to be among the failures. A control run on the unmutated copy must pass first. Any surviving mutant, or one killed by a different test, exits nonzero. The mutants and their killing tests are listed in `mutation_check.py`.
 
 ## Files
 
