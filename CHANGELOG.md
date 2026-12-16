@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-16 docs: the drift row in SPEC names the test that proves it
 - 2026-12-15 docs: quickstart and selftest entry point
 - 2026-12-14 build: ship-standard targets and spec
 - 2026-12-11 ci: run tests and mutants on every push

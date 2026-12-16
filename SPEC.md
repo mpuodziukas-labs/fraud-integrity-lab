@@ -50,7 +50,7 @@ Assume the repo was found misleading six months from now. The likely causes, and
 
 | cause | check |
 |---|---|
-| a screen threshold drifts and the clean ledger is flagged | `python3 gate.py` exits 1 on the clean fixture (R2) |
+| a screen threshold drifts and the clean ledger is flagged | `python3 -m unittest tests.test_gate.TestCheckClean`: a flagged clean ledger is rejected, so `gate.py` fails (R2) |
 | a screen is weakened and a planted pattern passes | `make mutants` disables the screens in memory and applies named code mutants (R12) |
 | a README figure drifts from the gate output | `tests/test_gate.py` compares README rows to gate lines (R9) |
 | a miss is quietly dropped from the claims | `python3 gate.py` asserts the salami miss (R5) |
